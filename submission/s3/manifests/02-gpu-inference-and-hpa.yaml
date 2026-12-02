@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gpu-classifier
+  labels:
+    app: parcel-vision
+    tier: inference
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: parcel-vision
+      tier: inference
+  template:
+    metadata:
+      labels:
+        app: parcel-vision
+        tier: inference
+    spec:
+      nodeSelector:
+        accelerator: nvidia-tesla-t4
+      containers:
+        - name: classifier
+          image: registry.example.com/parcel-classifier:v1
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: "2"
+              memory: "8Gi"
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "4"
+              memory: "16Gi"
+              nvidia.com/gpu: "1"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 5
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: gpu-classifier-queue-scaler
+spec:
+  scaleTargetRef:
+    name: gpu-classifier
+  minReplicaCount: 1
+  maxReplicaCount: 2
+  cooldownPeriod: 60
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: http://prometheus.monitoring.svc:9090
+        query: sum(parcel_queue_waiting)
+        threshold: "500"

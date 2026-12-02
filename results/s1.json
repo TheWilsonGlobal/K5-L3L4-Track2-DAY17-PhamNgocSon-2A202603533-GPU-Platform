@@ -1,0 +1,11 @@
+{
+  "source": "bench_gpu-preproc-amp.json",
+  "gpu": "Tesla T4",
+  "valid": true,
+  "X_gpu_img_s": 21642.49504766847,
+  "batch": 256,
+  "p50_ms": 8.742830000073809,
+  "p95_ms": 9.407451000015499,
+  "T_cold_s": 0.39691704399979244,
+  "time": 1796170271.343811
+}

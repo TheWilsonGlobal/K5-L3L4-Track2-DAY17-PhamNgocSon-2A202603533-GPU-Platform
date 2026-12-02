@@ -1,0 +1,54 @@
+# Section 3 · machine-readable half of your design.
+app:
+  name: "Parcel Vision Classifier (100x Scale)"
+  one_line: "Real-time parcel image classification for 100 LogiX-VN sorting hubs"
+load:
+  peak_rps: 2000
+  peak_to_avg: 4.0
+  slo_p95_ms: 250
+  assumption_why: "100 sorting hubs x 20 parcels/s at peak shift (4x average 500 RPS); fits within 250 ms p95 SLO."
+tiers:
+  - name: "api-gateway"
+    kind: "Deployment"
+    bound: "io"
+    load_share: 1.0
+    per_replica_rps: 250
+    target_util: 0.7
+    replicas_peak: 12
+    replicas_min: 3
+    latency_s: 0.02
+    in_flight: 40
+    cold_start_s: 3.0
+    scale_signal: "concurrency"
+    gpu: {type: none, per_replica: 0, sharing: none}
+  - name: "gpu-classifier"
+    kind: "InferenceService"
+    bound: "gpu"
+    load_share: 1.0
+    per_replica_rps: 21642.5
+    target_util: 0.7
+    replicas_peak: 1
+    replicas_min: 1
+    latency_s: 0.0094
+    in_flight: 18.8
+    cold_start_s: 0.4
+    scale_signal: "queue_depth"
+    gpu: {type: T4, per_replica: 1, sharing: dedicated}
+evidence:
+  from_s1: {X_gpu_img_s: 21642.49504766847, T_cold_s: 0.39691704399979244}
+  from_s2: {queue_policy_p95_wait_s: 4.0, cpu_policy_p95_wait_s: 114.0}
+cost:
+  gpu_hour_usd: 0.526
+  gpu_hours_per_day_min: 24
+  gpu_hours_per_day_peak: 24
+  usd_per_1k_requests: 0.00029
+failure_modes:
+  - what: "Traffic spike exceeds single T4 GPU capacity during pod restart"
+    detect: "Queue depth > 5000 tasks or p95 wait > 5s in Prometheus metrics"
+    respond: "Scale via queue_depth policy to 2nd T4 replica and shed excess load with HTTP 429 + Retry-After"
+  - what: "Malformed or oversized parcel image crashes preprocessing worker"
+    detect: "HTTP 4xx/5xx spike or worker pod OOMKilled/CrashLoopBackOff"
+    respond: "Reject >5 MB or invalid MIME at api-gateway before enqueueing and route poison payloads to DLQ"
+  - what: "GPU node CUDA hang or hardware ECC error stalls inference batch"
+    detect: "Readiness probe /healthz fails for 3 consecutive checks or DCGM Xid alert"
+    respond: "Kubelet marks pod unready, drains traffic to healthy replica, and Node Problem Detector cordons/replaces node"

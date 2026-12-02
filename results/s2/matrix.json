@@ -1,0 +1,29 @@
+{
+  "n": 8,
+  "seconds": {
+    "w1/sequential": 4.995480099998531,
+    "w1/threads": 4.979585799999768,
+    "w1/processes": 1.2317137999998522,
+    "w1/async": 4.5208123000047635,
+    "w2/sequential": 9.227845699999307,
+    "w2/threads": 1.2008239999995567,
+    "w2/processes": 1.6745654999976978,
+    "w2/async": 9.141663999995217,
+    "w3/sequential": 7.369375099995523,
+    "w3/threads": 0.9018667000054847,
+    "w3/processes": 1.290425499995763,
+    "w3/async": 0.9285390000004554
+  },
+  "time": 1796156370.2015836,
+  "fingerprint": {
+    "python": "3.13.17",
+    "os": "Windows 10",
+    "machine": "AMD64",
+    "cpu_count": 40,
+    "node_hash": "15754024ac60",
+    "time": 1796156370.3453093,
+    "torch": null
+  },
+  "predictions_sha": "c593755e6c373d78",
+  "predictions_mtime": 1796156302.5881033
+}
